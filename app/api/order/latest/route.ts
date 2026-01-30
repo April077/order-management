@@ -26,7 +26,6 @@ export async function GET() {
       newStatus = "PREPARING";
     }
 
-    // Update only if changed
     if (newStatus !== order.status) {
       orderRepo.updateStatus(order.id, newStatus);
     }

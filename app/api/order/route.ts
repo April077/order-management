@@ -19,15 +19,11 @@ const orderSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    // Ensure menu exists
     seedMenu();
 
     const body = await req.json();
-
-    // Validate input
     const parsed = orderSchema.parse(body);
 
-    // Create order (in-memory)
     const order = orderRepo.create(parsed);
 
     return new Response(JSON.stringify(order), { status: 201 });

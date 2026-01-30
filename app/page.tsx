@@ -25,7 +25,6 @@ export default function Home() {
     async function fetchMenu() {
       setLoading(true);
 
-      // Check sessionStorage first
       const cached = sessionStorage.getItem("menuItems");
       if (cached) {
         setMenu(JSON.parse(cached));
@@ -33,22 +32,20 @@ export default function Home() {
         return;
       }
 
-      // Fetch from API if not cached
       try {
         const res = await fetch("/api/menu");
         const data = await res.json();
 
-        // Ensure data is an array
         if (Array.isArray(data)) {
           setMenu(data);
           sessionStorage.setItem("menuItems", JSON.stringify(data));
         } else {
           console.error("Menu API did not return an array:", data);
-          setMenu([]); // fallback to empty array
+          setMenu([]); 
         }
       } catch (err) {
         console.error("Failed to fetch menu:", err);
-        setMenu([]); // fallback
+        setMenu([]); 
       } finally {
         setLoading(false);
       }
@@ -81,8 +78,8 @@ export default function Home() {
 
       {/* MENU */}
       <section id="menu" className="py-16 max-w-7xl mx-auto px-6 relative z-10">
-        <h2 className="text-4xl font-bold text-black text-center mb-12">
-          🍕 Our Menu
+        <h2 className="text-4xl  font-bold text-black text-center mb-12">
+           Our Menu
         </h2>
 
         {loading ? (

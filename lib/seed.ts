@@ -24,6 +24,13 @@ export function seedMenu() {
       price: 180,
       image: "/fries.jpg",
       description: "Creamy pasta with rich sauce",
+    },
+    {
+      id: "4",
+      name: "Pasta",
+      price: 220,
+      image: "/pasta.jpg",
+      description: "Creamy pasta with rich sauce",
     }
   );
 }

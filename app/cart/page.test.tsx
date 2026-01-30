@@ -1,4 +1,3 @@
-// app/cart/page.test.tsx
 import { useCartStore } from '../../store/cartStore'
 import { useRouter } from 'next/navigation'
 import { POST } from '../api/order/route'
@@ -35,7 +34,6 @@ describe('CartPage simplified tests', () => {
       json: async () => ({ id: 'order-1' }),
     })
 
-    // simulate order submission without rendering
     const request = new Request('http://localhost:3000/api/orders', {
       method: 'POST',
       body: JSON.stringify({
@@ -51,8 +49,8 @@ describe('CartPage simplified tests', () => {
 
     expect(response.status).toBe(201)
     expect(data).toHaveProperty('id')
-    mockClearCart() // simulate cart cleared
-    mockPush('/status') // simulate redirect
+    mockClearCart() 
+    mockPush('/status') 
     expect(mockClearCart).toHaveBeenCalled()
     expect(mockPush).toHaveBeenCalledWith('/status')
   })

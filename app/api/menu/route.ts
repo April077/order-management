@@ -3,7 +3,6 @@ import { seedMenu } from "@/lib/seed";
 
 export async function GET() {
   try {
-    // Ensure menu exists (only runs once)
     seedMenu();
 
     return new Response(JSON.stringify(db.menuItems), {
