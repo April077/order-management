@@ -1,10 +1,8 @@
-import { prisma } from "@/lib/prisma";
+import { orderRepo } from "@/lib/repositories/orderRepo";
 
 export async function GET() {
   try {
-    const order = await prisma.order.findFirst({
-      orderBy: { createdAt: "desc" },
-    });
+    const order = orderRepo.getLatest();
 
     if (!order) {
       return new Response(
@@ -28,12 +26,9 @@ export async function GET() {
       newStatus = "PREPARING";
     }
 
-    // Update only if status changed
+    // Update only if changed
     if (newStatus !== order.status) {
-      await prisma.order.update({
-        where: { id: order.id },
-        data: { status: newStatus },
-      });
+      orderRepo.updateStatus(order.id, newStatus);
     }
 
     return new Response(

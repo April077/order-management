@@ -1,27 +1,14 @@
 // app/api/order-status/route.test.ts
+import { orderRepo } from '@/lib/repositories/orderRepo'
 import { GET } from './route'
-import { prisma } from '@/lib/prisma'
+import { db } from '@/lib/db'
 
-jest.mock('@/lib/prisma', () => ({
-  prisma: {
-    order: {
-      findFirst: jest.fn(),
-      update: jest.fn(),
-    },
-  },
-}))
-
-const mockFindFirst = prisma.order.findFirst as jest.MockedFunction<typeof prisma.order.findFirst>
-const mockUpdate = prisma.order.update as jest.MockedFunction<typeof prisma.order.update>
-
-describe('GET /api/order-status', () => {
+describe('GET /api/order-status (in-memory)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    db.orders = [] // reset orders
   })
 
   it('returns 404 when no orders exist', async () => {
-    mockFindFirst.mockResolvedValue(null)
-
     const response = await GET()
     const data = await response.json()
 
@@ -30,14 +17,8 @@ describe('GET /api/order-status', () => {
   })
 
   it('returns PREPARING for new orders (< 8 seconds)', async () => {
-    const now = new Date()
-    const fiveSecondsAgo = new Date(now.getTime() - 5000)
-
-    mockFindFirst.mockResolvedValue({
-      id: 'order-1',
-      status: 'PENDING',
-      createdAt: fiveSecondsAgo,
-    } as any)
+    const fiveSecondsAgo = new Date(Date.now() - 5000)
+    createOrder('PREPARING', fiveSecondsAgo)
 
     const response = await GET()
     const data = await response.json()
@@ -47,14 +28,8 @@ describe('GET /api/order-status', () => {
   })
 
   it('returns OUT_FOR_DELIVERY for orders 8-30 seconds old', async () => {
-    const now = new Date()
-    const fifteenSecondsAgo = new Date(now.getTime() - 15000)
-
-    mockFindFirst.mockResolvedValue({
-      id: 'order-2',
-      status: 'PREPARING',
-      createdAt: fifteenSecondsAgo,
-    } as any)
+    const fifteenSecondsAgo = new Date(Date.now() - 15000)
+    createOrder('PREPARING', fifteenSecondsAgo)
 
     const response = await GET()
     const data = await response.json()
@@ -64,14 +39,8 @@ describe('GET /api/order-status', () => {
   })
 
   it('returns DELIVERED for orders 30+ seconds old', async () => {
-    const now = new Date()
-    const thirtyFiveSecondsAgo = new Date(now.getTime() - 35000)
-
-    mockFindFirst.mockResolvedValue({
-      id: 'order-3',
-      status: 'OUT_FOR_DELIVERY',
-      createdAt: thirtyFiveSecondsAgo,
-    } as any)
+    const thirtyFiveSecondsAgo = new Date(Date.now() - 35000)
+    createOrder('OUT_FOR_DELIVERY', thirtyFiveSecondsAgo)
 
     const response = await GET()
     const data = await response.json()
@@ -81,27 +50,42 @@ describe('GET /api/order-status', () => {
   })
 
   it('does not update if status unchanged', async () => {
-    const now = new Date()
-    const fiveSecondsAgo = new Date(now.getTime() - 5000)
+    const fiveSecondsAgo = new Date(Date.now() - 5000)
+    const order = createOrder('PREPARING', fiveSecondsAgo)
 
-    mockFindFirst.mockResolvedValue({
-      id: 'order-4',
-      status: 'PREPARING',
-      createdAt: fiveSecondsAgo,
-    } as any)
+    const response = await GET()
+    const data = await response.json()
 
-    await GET()
-
-    expect(mockUpdate).not.toHaveBeenCalled()
+    // status should remain PREPARING
+    expect(data.status).toBe('PREPARING')
+    expect(order.status).toBe('PREPARING')
   })
 
-  it('returns 500 on database error', async () => {
-    mockFindFirst.mockRejectedValue(new Error('DB Error'))
+  it('returns 500 on simulated repo error', async () => {
+    // Temporarily override orderRepo.getLatest to throw
+    const originalGetLatest = orderRepo.getLatest
+    orderRepo.getLatest = () => { throw new Error('Simulated Error') }
 
     const response = await GET()
     const data = await response.json()
 
     expect(response.status).toBe(500)
     expect(data.message).toBe('Failed to fetch order')
+
+    // Restore
+    orderRepo.getLatest = originalGetLatest
   })
 })
+
+// Helper function to create orders
+function createOrder(status: 'PREPARING' | 'OUT_FOR_DELIVERY' | 'DELIVERED', createdAt: Date) {
+  const order = orderRepo.create({
+    customerName: 'Test',
+    customerPhone: '1234567890',
+    customerAddress: '123 Test St',
+    items: [{ id: '123e4567-e89b-12d3-a456-426614174000' }],
+  })
+  order.status = status
+  order.createdAt = createdAt
+  return order
+}

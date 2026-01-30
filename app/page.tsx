@@ -37,12 +37,18 @@ export default function Home() {
       try {
         const res = await fetch("/api/menu");
         const data = await res.json();
-        setMenu(data);
 
-        // Save to sessionStorage
-        sessionStorage.setItem("menuItems", JSON.stringify(data));
+        // Ensure data is an array
+        if (Array.isArray(data)) {
+          setMenu(data);
+          sessionStorage.setItem("menuItems", JSON.stringify(data));
+        } else {
+          console.error("Menu API did not return an array:", data);
+          setMenu([]); // fallback to empty array
+        }
       } catch (err) {
         console.error("Failed to fetch menu:", err);
+        setMenu([]); // fallback
       } finally {
         setLoading(false);
       }
@@ -99,8 +105,14 @@ export default function Home() {
           animation: fadeIn 0.5s ease-in-out;
         }
         @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(10px); }
-          to { opacity: 1; transform: translateY(0); }
+          from {
+            opacity: 0;
+            transform: translateY(10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
       `}</style>
     </main>
